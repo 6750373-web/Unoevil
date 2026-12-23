@@ -2,29 +2,31 @@
 <html lang="th">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>สีชน เกมการ์ดพลังพิเศษ</title>
+<title>Unoevil การ์ดปีศาจ</title>
 <link href="https://fonts.googleapis.com/css2?family=Mitr:wght@400;600&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
 <style>
-body{margin:0;background:#16324f;color:#fff;font:400 16px Mitr,sans-serif;padding:16px;text-align:center}
+body{margin:0;background:radial-gradient(circle at top,#4a0a14,#0d0508 70%) fixed #0d0508;color:#fff;font:400 16px Mitr,sans-serif;padding:16px;text-align:center}
 button,input,select{font:inherit;padding:8px 14px;margin:4px;border:0;border-radius:8px}
-button{cursor:pointer;background:#fff;color:#16324f}button:disabled{opacity:.4;cursor:default}
-.c{width:68px;height:100px;font-weight:600;font-size:20px;color:#fff;border:3px solid #fff;border-radius:34px 34px 8px 8px}
-.c0{background:#d7265e}.c1{background:#0f8b8d}.c2{background:#e07a00}.c3{background:#6a4c93}.c4{background:#111}
+button{cursor:pointer;background:#fff;color:#3b0710}button:disabled{opacity:.4;cursor:default}
+.c{width:68px;height:100px;font-weight:600;font-size:20px;color:#fff;border:3px solid #c9a227;border-radius:34px 34px 8px 8px}
+.c0{background:#9b0f1f}.c1{background:#2f6b1f}.c2{background:#b84a00}.c3{background:#4b1d6b}.c4{background:#111;border-color:#ff2e3e;box-shadow:0 0 12px #ff2e3e}
+.angel{background:#fff6d6;color:#6b4e00;border-color:#c9a227;box-shadow:0 0 14px #ffe58a}
 .p{display:inline-block;margin:4px;padding:6px 12px;border:2px solid #ffffff55;border-radius:8px}.turn{border-color:#ffd23f;background:#ffffff22}
 </style>
 </head>
 <body>
-<h1>สีชน</h1>
+<h1>😈 Unoevil 👼</h1>
 <div id="app"></div>
+<details><summary>การ์ดปีศาจ</summary><p>สาป: คนถัดไปจั่ว 3 พลังเหลือ 0 และถูกข้าม<br>ยัดไพ่: ส่งไพ่สุ่ม 1 ใบให้คนถัดไป<br>หายนะ: คู่แข่งที่ไพ่น้อยที่สุดจั่ว 4</p></details>
 <script>
-const COL=['ชมพู','เขียว','ส้ม','ม่วง'],LABEL={skip:'ข้าม',rev:'กลับ',swap:'สลับ',bomb:'ระเบิด',wild:'เปลี่ยนสี'};
+const COL=['เลือด','พิษ','เพลิง','เงา'],LABEL={skip:'⛓️ ล่าม',rev:'🌀 ย้อน','+2':'🦇 +2',swap:'👻 ชิงวิญญาณ',bomb:'💀 คำสาป',wild:'👼 นางฟ้า','+4':'👹 +4'};
 const app=document.getElementById('app'),esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
 let G=null,view=null,me=0,isHost=true,peer,conns=[],names=[],myName='ผู้เล่น',code='',pick=null,called=false,timer;
 
 function deck(){const d=[];for(let c=0;c<4;c++){for(let n=0;n<10;n++){d.push({c,v:''+n});if(n)d.push({c,v:''+n})}
- for(const v of['skip','rev','+2','swap','bomb'])d.push({c,v},{c,v});}
- for(let i=0;i<4;i++)d.push({c:4,v:'wild'},{c:4,v:'+4'});return shuffle(d)}
+ for(const v of['skip','rev','+2','swap','bomb','hex','gift'])d.push({c,v},{c,v});}
+ for(let i=0;i<4;i++)d.push({c:4,v:'wild'},{c:4,v:'+4'});d.push({c:4,v:'doom'},{c:4,v:'doom'});return shuffle(d)}
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
 function draw(p,n){while(n--){if(!G.deck.length){G.deck=shuffle(G.pile.splice(0,G.pile.length-1))}if(G.deck.length)G.p[p].hand.push(G.deck.pop())}}
 const ok=k=>k.c===4||k.c===G.color||k.v===G.pile.at(-1).v;
@@ -37,7 +39,7 @@ function act(i,a){if(!G||G.win!==null||i!==G.turn)return;const P=G.p[i];
  if(a.t==='draw'){draw(i,1);G.log=P.name+' จั่ว 1 ใบ';G.turn=next()}
  else if(a.t==='skill'){if(P.en<5)return;P.en=0;P.hand.splice(Math.random()*P.hand.length|0,1);G.log=P.name+' ใช้พลัง ทิ้งการ์ดสุ่ม 1 ใบ';if(!P.hand.length)G.win=i}
  else if(a.t==='play'){const k=P.hand[a.i];if(!k||!ok(k))return;P.hand.splice(a.i,1);G.pile.push(k);
-  G.color=k.c===4?([0,1,2,3].includes(a.color)?a.color:0):k.c;P.en=Math.min(5,P.en+1);G.log=P.name+' ลง '+(LABEL[k.v]||k.v);
+  G.color=k.c===4?([0,1,2,3].includes(a.color)?a.color:0):k.c;P.en=Math.min(5,P.en+1);if(k.v==='wild'&&P.hand.length)P.hand.splice(Math.random()*P.hand.length|0,1);G.log=P.name+' ลง '+(LABEL[k.v]||k.v);
   if(!P.hand.length){G.win=i;return sync()}
   if(P.hand.length===1&&!a.call){draw(i,2);G.log+=' แต่ลืมประกาศ จั่ว 2'}
   let step=1;
@@ -46,6 +48,9 @@ function act(i,a){if(!G||G.win!==null||i!==G.turn)return;const P=G.p[i];
   if(k.v==='+2'||k.v==='+4'){draw(next(),+k.v[1]);step=2}
   if(k.v==='bomb')G.p.forEach((_,j)=>j!==i&&draw(j,1));
   if(k.v==='swap'){const o=G.p[next()];[P.hand,o.hand]=[o.hand,P.hand]}
+  if(k.v==='hex'){const t=next();draw(t,3);G.p[t].en=0;step=2}
+  if(k.v==='gift'){G.p[next()].hand.push(...P.hand.splice(Math.random()*P.hand.length|0,1));if(!P.hand.length)G.win=i}
+  if(k.v==='doom'){let t=-1;G.p.forEach((x,j)=>{if(j!==i&&(t<0||x.hand.length<G.p[t].hand.length))t=j});draw(t,4);G.log+=' ใส่ '+G.p[t].name}
   G.turn=next(step)}
  else return;sync()}
 
@@ -59,7 +64,7 @@ function bot(){clearTimeout(timer);if(G.win!==null||!G.p[G.turn].bot)return;time
  act(i,{t:'play',i:c,color:n.indexOf(Math.max(...n)),call:Math.random()<.85})},900)}
 function send(a){called=false;pick=null;if(isHost)act(0,a);else conns[0].send(a)}
 
-const card=(k,attr='')=>`<button class="c c${k.c}" ${attr} aria-label="${k.c<4?COL[k.c]:''} ${LABEL[k.v]||k.v}">${LABEL[k.v]||k.v}</button>`;
+const card=(k,attr='')=>`<button class="c c${k.c}${k.v==='wild'?' angel':''}" ${attr} aria-label="${k.c<4?COL[k.c]:''} ${LABEL[k.v]||k.v}">${LABEL[k.v]||k.v}</button>`;
 function render(){const v=view,my=v.turn===v.me&&v.win===null;
  const fits=k=>k.c===4||k.c===v.color||k.v===v.top.v;
  app.innerHTML=v.p.map((p,i)=>`<span class="p ${i===v.turn?'turn':''}">${esc(p.name)}: ${p.n} ใบ, พลัง ${p.en}/5</span>`).join('')+
