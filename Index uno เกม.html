@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>สีชน เกมการ์ดพลังพิเศษ</title>
+<link href="https://fonts.googleapis.com/css2?family=Mitr:wght@400;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
+<style>
+body{margin:0;background:#16324f;color:#fff;font:400 16px Mitr,sans-serif;padding:16px;text-align:center}
+button,input,select{font:inherit;padding:8px 14px;margin:4px;border:0;border-radius:8px}
+button{cursor:pointer;background:#fff;color:#16324f}button:disabled{opacity:.4;cursor:default}
+.c{width:68px;height:100px;font-weight:600;font-size:20px;color:#fff;border:3px solid #fff;border-radius:34px 34px 8px 8px}
+.c0{background:#d7265e}.c1{background:#0f8b8d}.c2{background:#e07a00}.c3{background:#6a4c93}.c4{background:#111}
+.p{display:inline-block;margin:4px;padding:6px 12px;border:2px solid #ffffff55;border-radius:8px}.turn{border-color:#ffd23f;background:#ffffff22}
+</style>
+</head>
+<body>
+<h1>สีชน</h1>
+<div id="app"></div>
+<script>
+const COL=['ชมพู','เขียว','ส้ม','ม่วง'],LABEL={skip:'ข้าม',rev:'กลับ',swap:'สลับ',bomb:'ระเบิด',wild:'เปลี่ยนสี'};
+const app=document.getElementById('app'),esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+let G=null,view=null,me=0,isHost=true,peer,conns=[],names=[],myName='ผู้เล่น',code='',pick=null,called=false,timer;
+
+function deck(){const d=[];for(let c=0;c<4;c++){for(let n=0;n<10;n++){d.push({c,v:''+n});if(n)d.push({c,v:''+n})}
+ for(const v of['skip','rev','+2','swap','bomb'])d.push({c,v},{c,v});}
+ for(let i=0;i<4;i++)d.push({c:4,v:'wild'},{c:4,v:'+4'});return shuffle(d)}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
+function draw(p,n){while(n--){if(!G.deck.length){G.deck=shuffle(G.pile.splice(0,G.pile.length-1))}if(G.deck.length)G.p[p].hand.push(G.deck.pop())}}
+const ok=k=>k.c===4||k.c===G.color||k.v===G.pile.at(-1).v;
+const next=(s=1)=>(G.turn+G.dir*s+G.p.length*2)%G.p.length;
+
+function start(list){G={deck:deck(),pile:[],dir:1,turn:0,win:null,log:'เริ่มเกม',p:list.map(x=>({...x,hand:[],en:0}))};
+ G.p.forEach((_,i)=>draw(i,7));let k;while(!/^\d$/.test((k=G.deck.pop()).v))G.deck.unshift(k);G.pile=[k];G.color=k.c;sync()}
+
+function act(i,a){if(!G||G.win!==null||i!==G.turn)return;const P=G.p[i];
+ if(a.t==='draw'){draw(i,1);G.log=P.name+' จั่ว 1 ใบ';G.turn=next()}
+ else if(a.t==='skill'){if(P.en<5)return;P.en=0;P.hand.splice(Math.random()*P.hand.length|0,1);G.log=P.name+' ใช้พลัง ทิ้งการ์ดสุ่ม 1 ใบ';if(!P.hand.length)G.win=i}
+ else if(a.t==='play'){const k=P.hand[a.i];if(!k||!ok(k))return;P.hand.splice(a.i,1);G.pile.push(k);
+  G.color=k.c===4?([0,1,2,3].includes(a.color)?a.color:0):k.c;P.en=Math.min(5,P.en+1);G.log=P.name+' ลง '+(LABEL[k.v]||k.v);
+  if(!P.hand.length){G.win=i;return sync()}
+  if(P.hand.length===1&&!a.call){draw(i,2);G.log+=' แต่ลืมประกาศ จั่ว 2'}
+  let step=1;
+  if(k.v==='rev'){G.dir*=-1;if(G.p.length===2)step=2}
+  if(k.v==='skip')step=2;
+  if(k.v==='+2'||k.v==='+4'){draw(next(),+k.v[1]);step=2}
+  if(k.v==='bomb')G.p.forEach((_,j)=>j!==i&&draw(j,1));
+  if(k.v==='swap'){const o=G.p[next()];[P.hand,o.hand]=[o.hand,P.hand]}
+  G.turn=next(step)}
+ else return;sync()}
+
+function viewFor(i){return{me:i,turn:G.turn,dir:G.dir,color:G.color,top:G.pile.at(-1),log:G.log,win:G.win===null?null:G.p[G.win].name,
+ p:G.p.map(x=>({name:x.name,n:x.hand.length,en:x.en})),hand:G.p[i].hand}}
+function sync(){conns.forEach(c=>{const i=G.p.findIndex(x=>x.id===c.peer);if(i>0&&c.open)c.send({view:viewFor(i)})});view=viewFor(0);render();bot()}
+function bot(){clearTimeout(timer);if(G.win!==null||!G.p[G.turn].bot)return;timer=setTimeout(()=>{const i=G.turn,P=G.p[i];
+ if(P.en>=5)return act(i,{t:'skill'});
+ const c=P.hand.findIndex(ok);if(c<0)return act(i,{t:'draw'});
+ const n=[0,1,2,3].map(x=>P.hand.filter(k=>k.c===x).length);
+ act(i,{t:'play',i:c,color:n.indexOf(Math.max(...n)),call:Math.random()<.85})},900)}
+function send(a){called=false;pick=null;if(isHost)act(0,a);else conns[0].send(a)}
+
+const card=(k,attr='')=>`<button class="c c${k.c}" ${attr} aria-label="${k.c<4?COL[k.c]:''} ${LABEL[k.v]||k.v}">${LABEL[k.v]||k.v}</button>`;
+function render(){const v=view,my=v.turn===v.me&&v.win===null;
+ const fits=k=>k.c===4||k.c===v.color||k.v===v.top.v;
+ app.innerHTML=v.p.map((p,i)=>`<span class="p ${i===v.turn?'turn':''}">${esc(p.name)}: ${p.n} ใบ, พลัง ${p.en}/5</span>`).join('')+
+ `<p>${esc(v.log)} (ทิศ ${v.dir>0?'ตามเข็ม':'ทวนเข็ม'})</p>${card(v.top,'disabled style="opacity:1"')}<p>สีตอนนี้: <b class="p c${v.color}">${COL[v.color]}</b></p>`+
+ (v.win!==null?`<h2>${esc(v.win)} ชนะ!</h2>${isHost?'<button onclick="start(G.p)">เล่นอีกรอบ</button>':'<p>รอเจ้าของห้องเริ่มรอบใหม่</p>'}`:
+ pick!==null?'<p>เลือกสี</p>'+COL.map((c,i)=>`<button class="c${i}" style="color:#fff" onclick="send({t:'play',i:pick,color:${i},call:called})">${c}</button>`).join(''):
+ `<p>${my?'ตาของคุณ':'รอผู้เล่นอื่น'}</p><button ${my?'':'disabled'} onclick="send({t:'draw'})">จั่วการ์ด</button>
+ <button onclick="called=!called;render()">${called?'✔ ':''}ใบสุดท้าย!</button>
+ <button ${my&&v.p[v.me].en>=5?'':'disabled'} onclick="send({t:'skill'})">ใช้พลัง</button>`)+
+ '<div>'+v.hand.map((k,i)=>card(k,`onclick="play(${i})" ${my&&fits(k)?'':'disabled'}`)).join(' ')+'</div>'}
+function play(i){if(view.hand[i].c===4){pick=i;render()}else send({t:'play',i,call:called})}
+
+function menu(msg=''){app.innerHTML=`<p>${msg}</p><input id="nm" maxlength="12" placeholder="ชื่อของคุณ">
+<p><select id="bn">${[1,2,3,4].map(n=>`<option value="${n}">บอท ${n} ตัว</option>`).join('')}</select><button onclick="solo()">เล่นกับบอท</button></p>
+<p><button onclick="host()">สร้างห้องเล่นกับเพื่อน</button></p><p><input id="rc" maxlength="5" placeholder="รหัสห้อง"><button onclick="join()">เข้าห้อง</button></p>`}
+const getName=()=>myName=document.getElementById('nm').value.trim()||'ผู้เล่น';
+const bots=n=>Array.from({length:n},(_,i)=>({name:'บอท '+(i+1),bot:true}));
+function solo(){const n=+document.getElementById('bn').value;getName();start([{name:myName},...bots(n)])}
+function lobby(){app.innerHTML=`<h2>รหัสห้อง: ${code}</h2><p>${[myName,...names.map(x=>x.name)].map(esc).join(', ')}</p>
+<p>เติมบอท <select id="bn">${Array.from({length:5-names.length},(_,i)=>`<option>${i}</option>`).join('')}</select></p><button onclick="begin()">เริ่มเกม</button>`}
+function begin(){const n=+document.getElementById('bn').value;if(names.length+n<1)return alert('ต้องมีผู้เล่นอย่างน้อย 2 คน');start([{name:myName},...names,...bots(n)])}
+function host(){getName();code=Math.random().toString(36).slice(2,7).toUpperCase().padEnd(5,'X');app.textContent='กำลังสร้างห้อง...';
+ peer=new Peer('sichon-'+code);peer.on('open',lobby);peer.on('error',e=>menu('เชื่อมต่อไม่ได้: '+e.type));
+ peer.on('connection',c=>{c.on('data',d=>{if(d.join!==undefined){if(G||names.length>=4)return c.send({full:1});
+   conns.push(c);names.push({id:c.peer,name:String(d.join).slice(0,12)});lobby()}
+  else if(G)act(G.p.findIndex(x=>x.id===c.peer),d)});
+  c.on('close',()=>{conns=conns.filter(x=>x!==c);if(!G){names=names.filter(x=>x.id!==c.peer);lobby()}
+   else{const p=G.p.find(x=>x.id===c.peer);if(p){p.bot=true;p.name+=' (บอท)';sync()}}})})}
+function join(){const r=document.getElementById('rc').value.trim().toUpperCase();getName();if(!r)return;isHost=false;app.textContent='กำลังเข้าห้อง...';
+ const fail=m=>{peer.destroy();isHost=true;conns=[];menu(m)};
+ peer=new Peer();peer.on('error',e=>fail('เข้าห้องไม่ได้: '+e.type));
+ peer.on('open',()=>{const c=peer.connect('sichon-'+r,{reliable:true});conns=[c];
+  c.on('open',()=>{c.send({join:myName});app.textContent='เข้าห้องแล้ว รอเจ้าของห้องเริ่มเกม'});
+  c.on('data',d=>{if(d.full)return fail('ห้องเต็มหรือเริ่มไปแล้ว');view=d.view;pick=null;render()});
+  c.on('close',()=>fail('หลุดจากห้อง'))})}
+menu();
+</script>
+</body>
+</html>
